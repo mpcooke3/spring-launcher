@@ -136,41 +136,6 @@ class Wizard extends EventEmitter {
 				});
 			});
 
-			Object.entries(config.json_files).forEach(([file, contents]) => {
-				steps.push({
-					name: 'write file',
-					item: file,
-					action: () => {
-						const filePath = path.join(springPlatform.writePath, file);
-
-						const reportError = (msg) => {
-							log.error(msg);
-							gui.send('error', msg);
-							wizard.setEnabled(false);
-						};
-
-						if (contents === null) {
-							fs.rm(filePath, { force: true }, (err) => {
-								if (err) {
-									reportError(`Failed to remove file ${file}: ${err}`);
-								} else {
-									wizard.nextStep();
-								}
-							});
-						} else {
-							const buffer = JSON.stringify(contents, null, 2);
-							fs.writeFile(filePath, buffer, (err) => {
-								if (err) {
-									reportError(`Failed write ${file}: ${err}`);
-								} else {
-									wizard.nextStep();
-								}
-							});
-						}
-					}
-				});
-			});
-
 			if (pushConfigFetchActionAtEnd) {
 				steps.push(pushConfigFetchActionAtEnd);
 			}
@@ -264,6 +229,46 @@ class Wizard extends EventEmitter {
 				});
 			}
 		}
+
+		// Write configuration JSON files regardless of `no_downloads`. These
+		// are static config (chobby_config.json etc.) that the launcher's
+		// json_files map provides; they are not downloads, so the original
+		// gating was wrong for setups that just want to launch a locally
+		// built engine + locally fetched content (e.g. our macOS port).
+		Object.entries(config.json_files || {}).forEach(([file, contents]) => {
+			steps.push({
+				name: 'write file',
+				item: file,
+				action: () => {
+					const filePath = path.join(springPlatform.writePath, file);
+
+					const reportError = (msg) => {
+						log.error(msg);
+						gui.send('error', msg);
+						wizard.setEnabled(false);
+					};
+
+					if (contents === null) {
+						fs.rm(filePath, { force: true }, (err) => {
+							if (err) {
+								reportError(`Failed to remove file ${file}: ${err}`);
+							} else {
+								wizard.nextStep();
+							}
+						});
+					} else {
+						const buffer = JSON.stringify(contents, null, 2);
+						fs.writeFile(filePath, buffer, (err) => {
+							if (err) {
+								reportError(`Failed write ${file}: ${err}`);
+							} else {
+								wizard.nextStep();
+							}
+						});
+					}
+				}
+			});
+		});
 
 		let enginePath;
 		if (config.launch.engine_path != null) {

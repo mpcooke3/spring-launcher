@@ -71,7 +71,8 @@ let prDownloaderBin;
 if (platformName === 'win32') {
 	prDownloaderBin = 'pr-downloader.exe';
 	exports.springBin = 'spring.exe';
-} else if (platformName === 'linux') {
+} else if (platformName === 'linux' || platformName === 'darwin') {
+	// macOS port of Recoil engine — same binary names as Linux.
 	prDownloaderBin = 'pr-downloader';
 	exports.springBin = 'spring';
 } else {
